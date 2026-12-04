@@ -3,6 +3,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  const isZH = document.documentElement.lang.startsWith('zh');
   const slides = document.querySelectorAll('.slide');
   const totalSlides = slides.length;
   let currentSlideIndex = 0;
@@ -68,17 +69,17 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const weekTitles_zh = {
-    1: "運動解剖與生物力學",
-    2: "生理機制與能量系統訓練",
-    3: "抗阻與有氧訓練的適應性",
-    4: "評估原則與特殊族群應用",
-    5: "運動營養與補給策略",
-    6: "體能測驗與項目選擇",
-    7: "抗阻與舉重技術實作",
-    8: "訓練計畫設計（抗阻＋有氧）",
-    9: "增強式與速度敏捷訓練",
-    10: "週期化訓練策略",
-    11: "場館管理與法律責任"
+    1: "运动解剖与生物力学",
+    2: "生理机制与能量系统训练",
+    3: "抗阻与有氧训练的适应性",
+    4: "评估原则与特殊人群应用",
+    5: "运动营养与补给策略",
+    6: "体能测试与项目选择",
+    7: "抗阻与举重技术实践",
+    8: "训练计划设计（抗阻＋有氧）",
+    9: "快速伸缩复合训练与速度敏捷训练",
+    10: "周期化训练策略",
+    11: "场馆管理与法律责任"
   };
 
   // Detect current week from page title or url
@@ -105,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const thumb = document.createElement('div');
       thumb.className = `thumb-card ${idx === currentSlideIndex ? 'active' : ''}`;
       thumb.innerHTML = `
-        <div class="thumb-num">SLIDE ${idx + 1} / ${totalSlides}</div>
+        <div class="thumb-num">${isZH ? '幻灯片' : 'SLIDE'} ${idx + 1} / ${totalSlides}</div>
         <div class="thumb-title">${titleText}</div>
       `;
       thumb.addEventListener('click', () => {
@@ -271,7 +272,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const answerBox = qCard.querySelector('.answer-box');
         if (answerBox) {
           answerBox.classList.toggle('visible');
-          btn.textContent = answerBox.classList.contains('visible') ? 'Hide Explanation' : 'Reveal Answer & Explanation';
+          const showing = answerBox.classList.contains('visible');
+          btn.textContent = isZH ? (showing ? '隐藏解析' : '显示答案与解析')
+            : (showing ? 'Hide Explanation' : 'Reveal Answer & Explanation');
         }
       }
     });
@@ -310,15 +313,15 @@ document.addEventListener('DOMContentLoaded', () => {
     
     noteTextarea.value = currentSlideNote;
     if (currentSlideBadge) {
-      currentSlideBadge.textContent = `Week ${currentWeekNum} • Slide ${currentSlideIndex + 1}`;
+      currentSlideBadge.textContent = isZH ? `第 ${currentWeekNum} 周 · 第 ${currentSlideIndex + 1} 页` : `Week ${currentWeekNum} • Slide ${currentSlideIndex + 1}`;
     }
-    if (saveStatusText) saveStatusText.textContent = 'Auto-saved';
+    if (saveStatusText) saveStatusText.textContent = isZH ? '已自动保存' : 'Auto-saved';
   }
 
   let saveDebounceTimer = null;
   if (noteTextarea) {
     noteTextarea.addEventListener('input', () => {
-      if (saveStatusText) saveStatusText.textContent = 'Saving...';
+      if (saveStatusText) saveStatusText.textContent = isZH ? '正在保存…' : 'Saving...';
       clearTimeout(saveDebounceTimer);
       saveDebounceTimer = setTimeout(() => {
         const notes = getSavedNotes();
@@ -335,7 +338,7 @@ document.addEventListener('DOMContentLoaded', () => {
           updatedAt: new Date().toISOString()
         };
         saveNotesToStorage(notes);
-        if (saveStatusText) saveStatusText.textContent = 'Auto-saved';
+        if (saveStatusText) saveStatusText.textContent = isZH ? '已自动保存' : 'Auto-saved';
       }, 500);
     });
   }
@@ -376,7 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (clippedText && noteTextarea) {
-        noteTextarea.value += (noteTextarea.value ? '\n\n' : '') + `--- Clipped Content ---\n` + clippedText;
+        noteTextarea.value += (noteTextarea.value ? '\n\n' : '') + `--- ${isZH ? '幻灯片摘录' : 'Clipped Content'} ---\n` + clippedText;
         noteTextarea.dispatchEvent(new Event('input'));
       }
     });
@@ -387,7 +390,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!masterNotebookList) return;
     masterNotebookList.innerHTML = '';
     const notes = getSavedNotes();
-    const isZH = document.documentElement.lang.startsWith('zh');
     const titlesMap = isZH ? weekTitles_zh : weekTitles_en;
 
     // Group valid notes by week
@@ -412,7 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (matchCount === 0) {
       const emptyMsg = isZH ? 
-        '目前尚無符合關鍵字的筆記。<br>可以在任意投影片按下 <strong>\'N\'</strong> 鍵記錄個人筆記與重點！' :
+        '目前尚无符合关键词的笔记。<br>可以在任意幻灯片按下 <strong>\'N\'</strong> 键记录个人笔记与重点！' :
         'No notes found matching your search.<br>Press <strong>\'N\'</strong> on any slide to add personal study notes!';
       masterNotebookList.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 40px 20px; line-height: 1.6;">${emptyMsg}</div>`;
       return;
@@ -429,9 +431,9 @@ document.addEventListener('DOMContentLoaded', () => {
       let groupHeaderHTML = `
         <div class="week-note-group-header">
           <div class="week-note-group-title">
-            📅 ${isZH ? `第 ${wNum} 週` : `Week ${wNum}`}: ${weekTitle}
+            📅 ${isZH ? `第 ${wNum} 周` : `Week ${wNum}`}: ${weekTitle}
           </div>
-          <div class="week-note-count">${weekNotes.length} ${isZH ? '則筆記' : 'notes'}</div>
+          <div class="week-note-count">${weekNotes.length} ${isZH ? '则笔记' : 'notes'}</div>
         </div>
       `;
 
@@ -441,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
         notesHTML += `
           <div class="note-card-item">
             <div class="note-card-header">
-              <div class="note-card-title">${isZH ? `投影片 ${n.slide}` : `Slide ${n.slide}`}: ${n.slideTitle}</div>
+              <div class="note-card-title">${isZH ? `幻灯片 ${n.slide}` : `Slide ${n.slide}`}: ${n.slideTitle}</div>
               <div class="note-card-time">${formattedDate}</div>
             </div>
             <div class="note-card-content">${n.content}</div>
@@ -477,10 +479,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnExportNotes) {
     btnExportNotes.addEventListener('click', () => {
       const notes = getSavedNotes();
-      const isZH = document.documentElement.lang.startsWith('zh');
       const titlesMap = isZH ? weekTitles_zh : weekTitles_en;
 
-      let mdContent = `# NSCA-CSCS Personal Study Notes\n\nGenerated on: ${new Date().toLocaleString()}\n\n---\n\n`;
+      let mdContent = `# ${isZH ? 'NSCA-CSCS 个人学习笔记' : 'NSCA-CSCS Personal Study Notes'}\n\n${isZH ? '导出时间' : 'Generated on'}: ${new Date().toLocaleString()}\n\n---\n\n`;
       const keys = Object.keys(notes).sort((a, b) => notes[a].week - notes[b].week || notes[a].slide - notes[b].slide);
       
       let count = 0;
@@ -492,14 +493,14 @@ document.addEventListener('DOMContentLoaded', () => {
           if (lastWeek !== n.week) {
             lastWeek = n.week;
             const weekTitle = titlesMap[n.week] || `Week ${n.week}`;
-            mdContent += `\n# Week ${n.week}: ${weekTitle}\n\n`;
+            mdContent += `\n# ${isZH ? `第 ${n.week} 周` : `Week ${n.week}`}: ${weekTitle}\n\n`;
           }
-          mdContent += `## Slide ${n.slide}: ${n.slideTitle}\n*Last updated: ${new Date(n.updatedAt).toLocaleString()}*\n\n${n.content}\n\n---\n\n`;
+          mdContent += `## ${isZH ? `第 ${n.slide} 页` : `Slide ${n.slide}`}: ${n.slideTitle}\n*${isZH ? '最后更新' : 'Last updated'}: ${new Date(n.updatedAt).toLocaleString()}*\n\n${n.content}\n\n---\n\n`;
         }
       });
 
       if (count === 0) {
-        alert('No notes available to export.');
+        alert(isZH ? '没有可导出的笔记。' : 'No notes available to export.');
         return;
       }
 
@@ -519,7 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const notes = getSavedNotes();
       const keys = Object.keys(notes).filter(k => notes[k].content && notes[k].content.trim());
       if (keys.length === 0) {
-        alert('No notes available to export.');
+        alert(isZH ? '没有可导出的笔记。' : 'No notes available to export.');
         return;
       }
 
@@ -548,14 +549,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const current = getSavedNotes();
             const merged = { ...current, ...imported };
             saveNotesToStorage(merged);
-            alert('Notes imported successfully!');
+            alert(isZH ? '笔记导入成功。' : 'Notes imported successfully!');
             updateNoteForCurrentSlide();
             renderMasterNotebook();
           } else {
-            alert('Invalid JSON file structure.');
+            alert(isZH ? 'JSON 文件结构无效。' : 'Invalid JSON file structure.');
           }
         } catch (err) {
-          alert('Failed to parse JSON file.');
+          alert(isZH ? '无法解析 JSON 文件。' : 'Failed to parse JSON file.');
         }
       };
       reader.readAsText(file);
@@ -643,7 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentSlide = slides[currentSlideIndex];
     const titleEl = currentSlide ? (currentSlide.querySelector('.slide-title') || currentSlide.querySelector('h1')) : null;
     const slideTitle = titleEl ? titleEl.textContent.trim() : `Slide ${currentSlideIndex + 1}`;
-    aiSlideContextBadge.textContent = `Week ${currentWeekNum} • Slide ${currentSlideIndex + 1}: ${slideTitle.slice(0, 18)}...`;
+    aiSlideContextBadge.textContent = isZH ? `第 ${currentWeekNum} 周 · 第 ${currentSlideIndex + 1} 页：${slideTitle}` : `Week ${currentWeekNum} • Slide ${currentSlideIndex + 1}: ${slideTitle.slice(0, 18)}...`;
   }
 
   function toggleAiChatDrawer() {
@@ -675,7 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
       citations.forEach(c => {
         htmlContent += `
           <div class="citation-card">
-            <div class="citation-header">📖 NSCA Ch ${c.chapter} • Page ${c.page} (${c.chapterTitle})</div>
+            <div class="citation-header">📖 ${isZH ? `NSCA 第 ${c.chapter} 章 · 第 ${c.page} 页` : `NSCA Ch ${c.chapter} • Page ${c.page}`} (${c.chapterTitle})</div>
             <div>${c.snippet}</div>
           </div>
         `;
@@ -715,7 +716,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Show typing indicator
     const typingBubble = document.createElement('div');
     typingBubble.className = 'chat-bubble ai';
-    typingBubble.innerHTML = `<em>Thinking & searching NSCA 5th Edition...</em>`;
+    typingBubble.textContent = isZH ? '正在检索 NSCA 第 5 版教材…' : 'Thinking & searching NSCA 5th Edition...';
     chatMessages.appendChild(typingBubble);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -731,7 +732,8 @@ document.addEventListener('DOMContentLoaded', () => {
           message: query,
           week: currentWeekNum,
           slide: currentSlideIndex + 1,
-          slideTitle: slideTitle
+          slideTitle: slideTitle,
+          locale: document.documentElement.lang
         })
       });
 
@@ -742,11 +744,10 @@ document.addEventListener('DOMContentLoaded', () => {
       appendChatMessage('ai', data.answer, data.citations);
     } catch (err) {
       chatMessages.removeChild(typingBubble);
-      const isZH = document.documentElement.lang.startsWith('zh');
       const fallbackMsg = isZH ?
-        `💡 <strong>本地 RAG 回答 (離線模式)</strong>：\n已為您比對本張投影片 (${slideTitle})。若需調閱 1,876 頁完整原書檢索，請確保背景已啟動 <code>rag_server.py</code>。` :
-        `💡 <strong>Local Offline Answer</strong>:\nReferenced for active slide context (${slideTitle}). Ensure <code>rag_server.py</code> is running on port 8000 for full textbook RAG search.`;
-      
+        "**暂时无法连接教材检索服务。** 当前页面未执行教材检索。若在本地运行，请启动 `slide/rag_server.py` 后重试。" :
+        "**Textbook search is unavailable.** No search was performed. If running locally, start `slide/rag_server.py` and try again.";
+
       appendChatMessage('ai', fallbackMsg);
     }
   }
@@ -778,7 +779,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const leverDescription = document.getElementById('lever-description');
   const leverMA = document.getElementById('lever-ma');
   const leverFulcrum = document.querySelector('.lever-fulcrum');
-  const isZH = document.documentElement.lang.startsWith('zh');
 
   if (leverButtons.length > 0) {
     leverButtons.forEach(btn => {
@@ -790,26 +790,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (type === '1') {
           if (leverDescription) {
             leverDescription.innerHTML = isZH ?
-              "<strong>一級槓桿 (First Class Lever)：</strong> 支點 (Fulcrum) 部位於肌力 ($F_m$) 與阻力 ($F_r$) 之間。<br><em>解剖範例：</em> 肘關節三頭肌伸展、頸部伸展動作。<br><em>機械利得：</em> 可小於、等於或大於 1.0。" :
+              "<strong>一级杠杆 (First Class Lever)：</strong> 支点 (Fulcrum) 位于肌力 ($F_m$) 与阻力 ($F_r$) 之间。<br><em>解剖范例：</em> 肘关节肱三头肌伸展、颈部伸展动作。<br><em>机械优势：</em> 可小于、等于或大于 1.0。" :
               "<strong>1st Class Lever:</strong> Fulcrum is located between Muscle Force ($F_m$) and Resistance Force ($F_r$).<br><em>Examples:</em> Extension of the elbow (Triceps), Neck extension.<br><em>Mechanical Advantage:</em> Can be &lt; 1, = 1, or &gt; 1 depending on moment arm lengths.";
           }
-          if (leverMA) leverMA.textContent = isZH ? "MA = 可變 (1.0)" : "MA = Variable (1.0)";
+          if (leverMA) leverMA.textContent = isZH ? "MA = 可变 (1.0)" : "MA = Variable (1.0)";
           if (leverFulcrum) leverFulcrum.style.left = "50%";
         } else if (type === '2') {
           if (leverDescription) {
             leverDescription.innerHTML = isZH ?
-              "<strong>二級槓桿 (Second Class Lever)：</strong> 阻力 ($F_r$) 位於支點與肌力 ($F_m$) 之間。<br><em>解剖範例：</em> 站姿提踵 (Plantar flexion)。<br><em>機械利得：</em> 恆大於 1.0 (肌力臂長於阻力臂)。極度省力！" :
+              "<strong>二级杠杆 (Second Class Lever)：</strong> 阻力 ($F_r$) 位于支点与肌力 ($F_m$) 之间。<br><em>解剖范例：</em> 站姿提踵 (Plantar flexion)。<br><em>机械优势：</em> 恒大于 1.0 (肌力臂长于阻力臂)。极度省力！" :
               "<strong>2nd Class Lever:</strong> Resistance Force ($F_r$) is between Fulcrum and Resistance Force ($F_m$).<br><em>Examples:</em> Standing heel raise (Plantar flexion).<br><em>Mechanical Advantage:</em> Always &gt; 1.0 (Muscle force arm is longer than resistance arm). Requires LESS force to lift load!";
           }
-          if (leverMA) leverMA.textContent = isZH ? "MA > 1.0 (高省力利得)" : "MA > 1.0 (High Force Advantage)";
+          if (leverMA) leverMA.textContent = isZH ? "MA > 1.0 (省力优势)" : "MA > 1.0 (High Force Advantage)";
           if (leverFulcrum) leverFulcrum.style.left = "15%";
         } else if (type === '3') {
           if (leverDescription) {
             leverDescription.innerHTML = isZH ?
-              "<strong>三級槓桿 (Third Class Lever)：</strong> 肌力 ($F_m$) 位於支點與阻力 ($F_r$) 之間。<br><em>解剖範例：</em> 二頭肌彎舉 (Biceps Curl)。<br><em>機械利得：</em> 恆小於 1.0 (肌力臂短於阻力臂)。需要較大肌力，但能獲得極高肢體速度與廣闊動作範圍！" :
+              "<strong>三级杠杆 (Third Class Lever)：</strong> 肌力 ($F_m$) 位于支点与阻力 ($F_r$) 之间。<br><em>解剖范例：</em> 肱二头肌弯举 (Biceps Curl)。<br><em>机械优势：</em> 恒小于 1.0 (肌力臂短于阻力臂)。需要较大肌力，但能获得极高肢体速度与广阔活动范围！" :
               "<strong>3rd Class Lever:</strong> Muscle Force ($F_m$) is between Fulcrum and Resistance Force ($F_r$).<br><em>Examples:</em> Biceps Curl, Elbow Flexion.<br><em>Mechanical Advantage:</em> Always &lt; 1.0 (Muscle force arm is SHORTER than resistance arm). Requires MORE muscle force than load, BUT allows high speed and large range of motion!";
           }
-          if (leverMA) leverMA.textContent = isZH ? "MA < 1.0 (速度與活動度利得)" : "MA < 1.0 (Speed & ROM Advantage)";
+          if (leverMA) leverMA.textContent = isZH ? "MA < 1.0 (速度与活动范围优势)" : "MA < 1.0 (Speed & ROM Advantage)";
           if (leverFulcrum) leverFulcrum.style.left = "15%";
         }
         if (window.renderMathInElement && leverDescription) {

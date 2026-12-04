@@ -11,30 +11,33 @@ INDEX_FILE = os.path.join(os.path.dirname(__file__), "nsca_5th_index.json")
 
 # NVIDIA API Configurations (from nvi_api.py)
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY", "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")
+NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY")
 NVIDIA_MODEL = "openai/gpt-oss-120b"
 
 # Term translation map for Chinese queries
 TERM_MAP = {
-    "肌梭": "muscle spindle proprioceptor",
-    "高爾肌腱": "golgi tendon organ GTO",
-    "腱器官": "golgi tendon organ GTO",
-    "乳酸": "lactate threshold OBLA",
-    "磷酸原": "phosphagen ATP PCr",
-    "能量系統": "bioenergetics ATP glycolytic oxidative",
-    "週期": "periodization macrocycle mesocycle microcycle",
-    "槓桿": "lever fulcrum mechanical advantage moment arm",
-    "睪固酮": "testosterone anabolic hormone",
-    "生長激素": "growth hormone GH IGF-1",
-    "皮質醇": "cortisol catabolic tissue breakdown",
-    "柔軟度": "flexibility mobility RAMP warmup",
-    "增強式": "plyometric stretch shortening cycle SSC",
-    "最大肌力": "1RM 1-repetition maximum load",
-    "肥大": "hypertrophy cross sectional area CSA",
-    "有氧": "aerobic VO2max cardiac output",
-    "心率": "heart rate Karvonen HRR HRmax",
-    "敏捷": "agility change of direction COD speed",
-    "過度訓練": "overtraining overreaching recovery"
+    ("肌梭",): "muscle spindle proprioceptor",
+    ("高尔基腱器官", "腱器官", "高爾肌腱"): "golgi tendon organ GTO",
+    ("肌节", "肌小節"): "sarcomere actin myosin",
+    ("运动单位", "馬達單元"): "motor unit recruitment",
+    ("乳酸",): "lactate threshold OBLA",
+    ("磷酸原", "磷酸肌酸"): "phosphagen ATP PCr",
+    ("能量系统", "能量系統"): "bioenergetics ATP glycolytic oxidative",
+    ("周期", "週期"): "periodization macrocycle mesocycle microcycle",
+    ("杠杆", "槓桿"): "lever fulcrum mechanical advantage moment arm",
+    ("睾酮", "睪固酮"): "testosterone anabolic hormone",
+    ("生长激素", "生長激素"): "growth hormone GH IGF-1",
+    ("皮质醇", "皮質醇"): "cortisol catabolic tissue breakdown",
+    ("柔韧性", "柔軟度"): "flexibility mobility RAMP warmup",
+    ("快速伸缩复合", "增强式", "增強式", "拉长-缩短循环"): "plyometric stretch shortening cycle SSC",
+    ("最大肌力", "最大力量"): "1RM 1-repetition maximum load",
+    ("肥大",): "hypertrophy cross sectional area CSA",
+    ("有氧", "最大摄氧量"): "aerobic VO2max cardiac output",
+    ("心率",): "heart rate Karvonen HRR HRmax",
+    ("敏捷",): "agility change of direction COD speed",
+    ("过度训练", "過度訓練"): "overtraining overreaching recovery",
+    ("抗阻训练", "抗阻运动", "阻力訓練"): "resistance training strength exercise",
+    ("硬拉", "硬舉"): "deadlift resistance exercise",
 }
 
 print("Loading NSCA 5th Edition Knowledge Base...")
@@ -54,8 +57,8 @@ load_index()
 
 def preprocess_query(query):
     expanded = query
-    for zh_term, en_trans in TERM_MAP.items():
-        if zh_term in query:
+    for aliases, en_trans in TERM_MAP.items():
+        if any(alias in query for alias in aliases):
             expanded += " " + en_trans
     return expanded
 
@@ -95,20 +98,24 @@ def rank_chunks(query, week=1, slide_title="", top_k=3):
     scored_entries.sort(key=lambda x: x[0], reverse=True)
     return [e[1] for e in scored_entries[:top_k]]
 
-def call_nvidia_llm(query, context_text, citations, week=1, slide_num=1, slide_title=""):
-    """Call NVIDIA LLM API for natural, conversational study tutoring."""
+def call_nvidia_llm(query, context_text, week=1, slide_num=1, slide_title="", is_zh=True):
+    """Call NVIDIA only when a deployment supplies its own API credential."""
+    if not NVIDIA_API_KEY:
+        return None
     system_prompt = (
-        "你是一位親切、專業的 NSCA-CSCS 考照隨身 AI 助教。"
-        "請用自然、流暢、親切且有條理的繁體中文回答學員的問題，就像在與學員面對面討論指導一樣。"
-        "請善用適當標點符號、分段、條列式與粗體強調關鍵字，讓閱讀體驗輕鬆明瞭。"
-        "請直接給予解答與考點解析，語氣自然熱情，切勿輸出重複或機械式的系統聲明標籤。"
+        "你是 NSCA-CSCS 备考助教。请用自然、准确的简体中文回答，并在首次出现时保留英文术语或缩写。"
+        "使用抗阻训练、快速伸缩复合训练、拉长-缩短循环、肌节、运动单位募集等术语。"
+        "结合给定的教材内容解释考点；证据不足时说明，不编造引用。"
+        if is_zh else
+        "You are an NSCA-CSCS study tutor. Answer in English using the supplied textbook context. "
+        "Explain key concepts clearly and do not invent citations."
     )
 
     user_prompt = (
-        f"【學員提問】: {query}\n\n"
-        f"【當前學習脈絡】: 第 {week} 週 Slide {slide_num} - {slide_title}\n\n"
-        f"【NSCA 原書 5th Edition 參考資料】:\n{context_text}\n\n"
-        f"請以親切專業的語氣，為學員解答該問題的核心觀念、考點口訣與實務應用。"
+        f"【学员提问】: {query}\n\n"
+        f"【当前学习脉络】: 第 {week} 周 Slide {slide_num} - {slide_title}\n\n"
+        f"【NSCA 原书 5th Edition 参考数据】:\n{context_text}\n\n"
+        f"请以亲切专业的语气，为学员解答该问题的核心概念、考点口诀与实务应用。"
     )
 
     payload = {
@@ -138,13 +145,13 @@ def call_nvidia_llm(query, context_text, citations, week=1, slide_num=1, slide_t
         print("NVIDIA LLM API Call Error, falling back to local synthesis:", e)
         return None
 
-def generate_rag_answer(query, week=1, slide_title="", slide_num=1):
+def generate_rag_answer(query, week=1, slide_title="", slide_num=1, locale=None):
     retrieved = rank_chunks(query, week, slide_title, top_k=3)
-    is_zh = any("\u4e00" <= c <= "\u9fff" for c in query)
+    is_zh = locale.startswith("zh") if isinstance(locale, str) and locale else any("\u4e00" <= c <= "\u9fff" for c in query)
 
     if not retrieved:
         ans = (
-            f"關於「{query}」，這部分的內容建議您對照 NSCA Essentials 5th Edition 相關章節做更深入的複習喔！" if is_zh else
+            f"关于「{query}」，这部分的内容建议您对照 NSCA Essentials 5th Edition 相关章节做更深入的复习喔！" if is_zh else
             f"Regarding '{query}', please consult the relevant textbook chapter in NSCA Essentials 5th Edition."
         )
         return {"answer": ans, "citations": []}
@@ -160,17 +167,17 @@ def generate_rag_answer(query, week=1, slide_title="", slide_num=1):
         })
         context_blocks += f"- [Chapter {r['chapter']}: {r['chapterTitle']} (p. {r['page']})]: {r['text'][:500]}\n\n"
 
-    llm_answer = call_nvidia_llm(query, context_blocks, citations, week, slide_num, slide_title)
+    llm_answer = call_nvidia_llm(query, context_blocks, week, slide_num, slide_title, is_zh)
 
     if llm_answer:
         answer_text = llm_answer
     else:
         main_ref = citations[0]
         answer_text = (
-            f"好的！根據 **NSCA Essentials (5th Ed)** 第 {main_ref['chapter']} 章 ({main_ref['chapterTitle']}) 第 {main_ref['page']} 頁的內容：\n\n"
-            f"針對您問的 **「{query}」**：\n"
-            f"• **重點觀念**：{main_ref['snippet']}\n\n"
-            f"💡 這部分正好與您目前在看第 {week} 週 Slide {slide_num} ({slide_title}) 的考點相呼應喔！"
+            f"**教材检索结果（未生成 AI 回答）**：第 {main_ref['chapter']} 章，第 {main_ref['page']} 页。\n\n"
+            f"**原文摘录**：{main_ref['snippet']}" if is_zh else
+            f"**Textbook search result (no AI answer generated)**: "
+            f"Chapter {main_ref['chapter']}, page {main_ref['page']}.\n\n{main_ref['snippet']}"
         )
 
     return {
@@ -203,7 +210,7 @@ class RAGRequestHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             resp = {
                 "status": "online",
-                "llm": "NVIDIA API (openai/gpt-oss-120b)",
+                "llm": "NVIDIA API (openai/gpt-oss-120b)" if NVIDIA_API_KEY else None,
                 "indexedPages": len(nsca_index),
                 "pdf": "NSCA Essentials of Strength Training & Conditioning (5th Ed)"
             }
@@ -225,7 +232,7 @@ class RAGRequestHandler(http.server.BaseHTTPRequestHandler):
                 slide_num = payload.get("slide", 1)
                 slide_title = payload.get("slideTitle", "")
 
-                result = generate_rag_answer(query, week, slide_title, slide_num)
+                result = generate_rag_answer(query, week, slide_title, slide_num, payload.get("locale"))
 
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
